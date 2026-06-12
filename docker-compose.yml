@@ -1,0 +1,51 @@
+services:
+  mysql:
+    image: mysql:8.4
+    container_name: profile-mysql
+    restart: unless-stopped
+    environment:
+      MYSQL_DATABASE: profile_app
+      MYSQL_USER: profile_user
+      MYSQL_PASSWORD: profile_password
+      MYSQL_ROOT_PASSWORD: root_password
+    ports:
+      - "3306:3306"
+    volumes:
+      - mysql-data:/var/lib/mysql
+      - ./db/init.sql:/docker-entrypoint-initdb.d/init.sql:ro
+    healthcheck:
+      test: ["CMD", "mysqladmin", "ping", "-h", "localhost", "-proot_password"]
+      interval: 10s
+      timeout: 5s
+      retries: 10
+
+  memcached:
+    image: memcached:1.6-alpine
+    container_name: profile-memcached
+    restart: unless-stopped
+    ports:
+      - "11211:11211"
+    command: ["memcached", "-m", "64", "-vv"]
+
+  rabbitmq:
+    image: rabbitmq:3-management-alpine
+    container_name: profile-rabbitmq
+    restart: unless-stopped
+    environment:
+      RABBITMQ_DEFAULT_USER: profile_user
+      RABBITMQ_DEFAULT_PASS: profile_password
+      RABBITMQ_DEFAULT_VHOST: /
+    ports:
+      - "5672:5672"
+      - "15672:15672"
+    volumes:
+      - rabbitmq-data:/var/lib/rabbitmq
+    healthcheck:
+      test: ["CMD", "rabbitmq-diagnostics", "-q", "ping"]
+      interval: 10s
+      timeout: 5s
+      retries: 10
+
+volumes:
+  mysql-data:
+  rabbitmq-data:
